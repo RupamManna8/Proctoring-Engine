@@ -1,0 +1,167 @@
+{
+  "_comment": "Flag Scoring Engine Configuration. All thresholds, weights, time windows, and hysteresis parameters are defined here. No magic numbers in code.",
+  
+  "tiers": {
+    "clean": { "min": 0, "max": 29, "label": "Verified Clean", "color": "#10b981" },
+    "review_recommended": { "min": 30, "max": 69, "label": "Review Recommended", "color": "#f59e0b" },
+    "high_risk": { "min": 70, "max": 100, "label": "High Risk / Irregularities", "color": "#ef4444" }
+  },
+
+  "overall_cap": 100.0,
+
+  "weights": {
+    "PHONE_DETECTED": 35.0,
+    "MULTIPLE_PEOPLE_DETECTED": 30.0,
+    "NO_FACE_DETECTED": 25.0,
+    "VOICE_DETECTED": 20.0,
+    "BACKGROUND_NOISE": 10.0,
+    "GAZE_AWAY": 15.0,
+    "HEAD_TURNED": 15.0,
+    "POSTURE_ANOMALY": 10.0,
+    "FULLSCREEN_EXITED": 25.0,
+    "DEVTOOLS_ATTEMPT": 30.0,
+    "SCREEN_CAPTURE_ATTEMPT": 25.0,
+    "RESTRICTED_KEY_ATTEMPT": 10.0,
+    "TAB_SWITCHED": 20.0,
+    "WINDOW_BLURRED": 15.0,
+    "COPY_ATTEMPT": 10.0,
+    "PASTE_ATTEMPT": 10.0,
+    "CONTEXT_MENU_ATTEMPT": 5.0
+  },
+
+  "per_type_caps": {
+    "PHONE_DETECTED": 45.0,
+    "MULTIPLE_PEOPLE_DETECTED": 40.0,
+    "NO_FACE_DETECTED": 35.0,
+    "VOICE_DETECTED": 35.0,
+    "BACKGROUND_NOISE": 20.0,
+    "GAZE_AWAY": 25.0,
+    "HEAD_TURNED": 25.0,
+    "POSTURE_ANOMALY": 15.0,
+    "FULLSCREEN_EXITED": 40.0,
+    "DEVTOOLS_ATTEMPT": 40.0,
+    "SCREEN_CAPTURE_ATTEMPT": 35.0,
+    "RESTRICTED_KEY_ATTEMPT": 20.0,
+    "TAB_SWITCHED": 30.0,
+    "WINDOW_BLURRED": 20.0,
+    "COPY_ATTEMPT": 15.0,
+    "PASTE_ATTEMPT": 15.0,
+    "CONTEXT_MENU_ATTEMPT": 10.0
+  },
+
+  "duration_scaling": {
+    "_comment": "duration_factor = min(1.0 + (duration_s - min_duration) / saturation_s, max_multiplier)",
+    "PHONE_DETECTED": { "saturation_s": 10.0, "max_multiplier": 1.5 },
+    "MULTIPLE_PEOPLE_DETECTED": { "saturation_s": 10.0, "max_multiplier": 1.5 },
+    "NO_FACE_DETECTED": { "saturation_s": 15.0, "max_multiplier": 1.5 },
+    "VOICE_DETECTED": { "saturation_s": 15.0, "max_multiplier": 1.4 },
+    "BACKGROUND_NOISE": { "saturation_s": 20.0, "max_multiplier": 1.3 },
+    "GAZE_AWAY": { "saturation_s": 12.0, "max_multiplier": 1.4 },
+    "HEAD_TURNED": { "saturation_s": 12.0, "max_multiplier": 1.4 },
+    "POSTURE_ANOMALY": { "saturation_s": 15.0, "max_multiplier": 1.3 },
+    "FULLSCREEN_EXITED": { "saturation_s": 30.0, "max_multiplier": 1.5 },
+    "TAB_SWITCHED": { "saturation_s": 20.0, "max_multiplier": 1.4 },
+    "WINDOW_BLURRED": { "saturation_s": 20.0, "max_multiplier": 1.4 },
+    "DEFAULT": { "saturation_s": 10.0, "max_multiplier": 1.2 }
+  },
+
+  "detection_windows": {
+    "GAZE_AWAY": {
+      "window_s": 2.5,
+      "min_duration_s": 2.0,
+      "start_ratio": 0.80,
+      "end_ratio": 0.35,
+      "reason": "Sustained glance away from screen ({duration_s}s)"
+    },
+    "HEAD_TURNED": {
+      "window_s": 2.5,
+      "min_duration_s": 2.0,
+      "start_ratio": 0.75,
+      "end_ratio": 0.35,
+      "reason": "Head turned away from center axis ({duration_s}s)"
+    },
+    "NO_FACE_DETECTED": {
+      "window_s": 4.0,
+      "min_duration_s": 3.0,
+      "start_ratio": 0.85,
+      "end_ratio": 0.30,
+      "reason": "Candidate face absent from camera frame ({duration_s}s)"
+    },
+    "MULTIPLE_PEOPLE_DETECTED": {
+      "window_s": 2.0,
+      "min_duration_s": 1.5,
+      "start_ratio": 0.70,
+      "end_ratio": 0.30,
+      "reason": "Multiple individuals detected in view ({duration_s}s)"
+    },
+    "PHONE_DETECTED": {
+      "history_k": 3,
+      "min_detections_m": 2,
+      "conf_threshold": 0.50,
+      "min_duration_s": 0.5,
+      "reason": "Wireless mobile device detected ({duration_s}s, max conf {peak_conf})"
+    },
+    "POSTURE_ANOMALY": {
+      "window_s": 4.0,
+      "min_duration_s": 3.0,
+      "start_ratio": 0.75,
+      "end_ratio": 0.35,
+      "reason": "Abnormal upper-body leaning or extreme posture shift ({duration_s}s)"
+    },
+    "VOICE_DETECTED": {
+      "window_s": 2.5,
+      "min_duration_s": 1.5,
+      "start_ratio": 0.70,
+      "end_ratio": 0.30,
+      "reason": "Human voice / conversation detected in room ({duration_s}s)"
+    },
+    "BACKGROUND_NOISE": {
+      "window_s": 3.0,
+      "min_duration_s": 2.0,
+      "start_ratio": 0.75,
+      "end_ratio": 0.35,
+      "reason": "Sustained high background noise level ({duration_s}s)"
+    }
+  },
+
+  "feature_thresholds": {
+    "default": {
+      "pitch_up_max": 20.0,
+      "pitch_down_max": 18.0,
+      "yaw_max": 18.0,
+      "iris_x_delta_max": 0.12,
+      "iris_y_delta_max": 0.14,
+      "attention_min": 0.35,
+      "eye_contact_min": 40.0
+    },
+    "written_question_context": {
+      "_comment": "Relaxations applied when candidate is answering written/descriptive questions (typing on keyboard & thinking)",
+      "pitch_up_max": 28.0,
+      "pitch_down_max": 40.0,
+      "yaw_max": 20.0,
+      "iris_x_delta_max": 0.15,
+      "iris_y_delta_max": 0.28,
+      "attention_min": 0.15,
+      "eye_contact_min": 15.0,
+      "suppress_gaze_away_down": true
+    }
+  },
+
+  "deterministic_events": {
+    "cooldown_s": 2.0,
+    "types": [
+      "FULLSCREEN_EXITED",
+      "FULLSCREEN_ENTERED",
+      "TAB_SWITCHED",
+      "TAB_VISIBLE",
+      "WINDOW_BLURRED",
+      "WINDOW_FOCUSED",
+      "DEVTOOLS_ATTEMPT",
+      "RESTRICTED_KEY_ATTEMPT",
+      "SCREEN_CAPTURE_ATTEMPT",
+      "COPY_ATTEMPT",
+      "PASTE_ATTEMPT",
+      "CONTEXT_MENU_ATTEMPT"
+    ]
+  }
+}

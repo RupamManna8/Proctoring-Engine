@@ -1,0 +1,16 @@
+services:
+  audio-model:
+    build: .
+    ports:
+      - "10000:10000"
+    environment:
+      HOST: 0.0.0.0
+      PORT: 10000
+      PYTHONUNBUFFERED: '1'
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:10000/health')"]
+      interval: 30s
+      timeout: 5s
+      start_period: 10s
+      retries: 3

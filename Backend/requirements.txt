@@ -1,0 +1,34 @@
+# Vision Proctoring Backend Dependencies
+# Python >= 3.10, <= 3.12 recommended
+
+# Web & Real-Time Socket.IO Framework
+Flask==3.0.3
+Flask-SocketIO==5.4.1
+python-socketio==5.16.1
+python-engineio==4.13.1
+eventlet==0.36.1
+gunicorn==22.0.0
+Werkzeug==3.1.7
+
+# Computer Vision & Facial Landmarking
+opencv-python-headless==4.10.0.84
+mediapipe==0.10.15
+protobuf==4.25.4
+pillow>=10.2.0
+
+# Deep Learning & Object Detection (YOLO Wireless Device Detection)
+ultralytics==8.3.4
+torch>=2.0.0
+torchvision>=0.15.0
+
+# Machine Learning & Scientific Computing (Gaze Estimation & Calibration)
+numpy==1.26.4
+pandas==2.2.2
+scikit-learn==1.5.1
+scipy==1.13.1
+joblib==1.4.2
+xgboost==2.1.1
+
+# Utilities & Configuration
+python-dotenv>=1.0.0
+requests>=2.31.0

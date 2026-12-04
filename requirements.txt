@@ -1,0 +1,6 @@
+# Root Requirements for AI Proctoring & Voice Behavioral Intelligence Suite
+# To install all backend dependencies:
+#   pip install -r requirements.txt
+
+# --- Core Vision Proctoring Engine (Port 8000) ---
+-r Backend/requirements.txt

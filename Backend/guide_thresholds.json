@@ -1,0 +1,24 @@
+{
+    "guide_box": {
+        "x_min": 0.18,
+        "x_max": 0.82,
+        "y_min": 0.1,
+        "y_max": 0.9
+    },
+    "baseline": {
+        "iris_x": 0.4737,
+        "iris_y": 0.4408,
+        "pitch": 7.09,
+        "yaw": 10.44
+    },
+    "pitch_threshold": 4.5,
+    "yaw_threshold": 5.0,
+    "iris_x_threshold": 0.06,
+    "iris_y_threshold": 0.08,
+    "iris_x_min": 0.414,
+    "iris_x_max": 0.534,
+    "iris_y_min": 0.361,
+    "iris_y_max": 0.521,
+    "calibrated_at": "2026-11-23 13:09:34",
+    "session_id": "session-xuoxx5"
+}
