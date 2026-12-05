@@ -559,7 +559,7 @@ export function useProctoring(proctoringUrl, sessionId) {
       try {
         stream = await navigator.mediaDevices.getUserMedia({
           video: { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: 'user' },
-          audio: { echoCancellation: true, noiseSuppression: false, autoGainControl: true }
+          audio: { echoCancellation: true, noiseSuppression: false, autoGainControl: false }
         });
       } catch (audioErr) {
         console.warn('Microphone permission denied or device not found, falling back to video-only:', audioErr.message);

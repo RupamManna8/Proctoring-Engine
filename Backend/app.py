@@ -201,10 +201,10 @@ try:
         mod = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(mod)
         _local_detector = mod.VoiceNoiseDetector(
-            silence_threshold_db=float(os.getenv("AUDIO_SILENCE_THRESHOLD_DB", "-54.0")),
-            voice_threshold_db=float(os.getenv("AUDIO_VOICE_THRESHOLD_DB", "-45.0")),
-            noise_threshold_db=float(os.getenv("AUDIO_NOISE_THRESHOLD_DB", "-36.0")),
-            voice_confidence_threshold=float(os.getenv("AUDIO_VOICE_CONFIDENCE_THRESHOLD", "0.52")),
+            silence_threshold_db=float(os.getenv("AUDIO_SILENCE_THRESHOLD_DB", "-52.0")),
+            voice_threshold_db=float(os.getenv("AUDIO_VOICE_THRESHOLD_DB", "-42.0")),
+            noise_threshold_db=float(os.getenv("AUDIO_NOISE_THRESHOLD_DB", "-24.0")),
+            voice_confidence_threshold=float(os.getenv("AUDIO_VOICE_CONFIDENCE_THRESHOLD", "0.58")),
         )
         print("[audio] In-process VoiceNoiseDetector initialized successfully.")
     else:

@@ -25,16 +25,16 @@ class VoiceNoiseDetector:
         voice_confidence_threshold: Optional[float] = None,
     ) -> None:
         self.silence_threshold_db = float(
-            silence_threshold_db if silence_threshold_db is not None else os.getenv("AUDIO_SILENCE_THRESHOLD_DB", "-54.0")
+            silence_threshold_db if silence_threshold_db is not None else os.getenv("AUDIO_SILENCE_THRESHOLD_DB", "-52.0")
         )
         self.voice_threshold_db = float(
-            voice_threshold_db if voice_threshold_db is not None else os.getenv("AUDIO_VOICE_THRESHOLD_DB", "-45.0")
+            voice_threshold_db if voice_threshold_db is not None else os.getenv("AUDIO_VOICE_THRESHOLD_DB", "-42.0")
         )
         self.noise_threshold_db = float(
-            noise_threshold_db if noise_threshold_db is not None else os.getenv("AUDIO_NOISE_THRESHOLD_DB", "-36.0")
+            noise_threshold_db if noise_threshold_db is not None else os.getenv("AUDIO_NOISE_THRESHOLD_DB", "-24.0")
         )
         self.voice_confidence_threshold = float(
-            voice_confidence_threshold if voice_confidence_threshold is not None else os.getenv("AUDIO_VOICE_CONFIDENCE_THRESHOLD", "0.52")
+            voice_confidence_threshold if voice_confidence_threshold is not None else os.getenv("AUDIO_VOICE_CONFIDENCE_THRESHOLD", "0.58")
         )
 
     def _load_audio(
@@ -167,10 +167,13 @@ class VoiceNoiseDetector:
         if n_subframes >= 4:
             subframes = data[: n_subframes * subframe_len].reshape(n_subframes, subframe_len)
             sub_rms = np.sqrt(np.mean(subframes ** 2, axis=1))
+            sub_db = 20.0 * np.log10(np.maximum(sub_rms, 1e-7))
             # 15th percentile represents ambient noise floor
             noise_floor_rms = float(np.percentile(sub_rms, 15))
             noise_level_db = float(20.0 * math.log10(max(noise_floor_rms, 1e-7)))
-            active_mask = sub_rms >= max(noise_floor_rms * 1.35, 1e-5)
+            p90_db = float(np.percentile(sub_db, 90))
+            modulation_db = float(max(0.0, p90_db - noise_level_db))
+            active_mask = sub_rms >= max(noise_floor_rms * 1.40, 1e-5)
             if np.sum(active_mask) >= 2:
                 active_data = subframes[active_mask].reshape(-1)
                 active_rms = float(np.sqrt(np.mean(active_data ** 2)))
@@ -180,6 +183,7 @@ class VoiceNoiseDetector:
                 active_dbfs = dbfs
         else:
             noise_level_db = dbfs - 10.0
+            modulation_db = 0.0
             active_data = data
             active_dbfs = dbfs
 
@@ -199,11 +203,13 @@ class VoiceNoiseDetector:
         power = np.abs(fx) ** 2
         freqs = np.fft.rfftfreq(n_fft, 1.0 / sr)
 
-        # 4. Speech Band Energy Ratio (SBER) - Human voice formants: 100 Hz to 3500 Hz
+        # 4. Speech Band Energy Ratio (SBER) & Mid-Formant Band (300-3400 Hz)
         speech_mask = (freqs >= 100.0) & (freqs <= 3500.0)
+        mid_speech_mask = (freqs >= 300.0) & (freqs <= 3400.0)
         total_power = float(np.sum(power)) + 1e-12
         speech_power = float(np.sum(power[speech_mask]))
         sber = float(speech_power / total_power)
+        mid_sber = float(np.sum(power[mid_speech_mask]) / total_power)
 
         # 5. Spectral Flatness (Wiener Entropy)
         # Flat spectrum = white noise / fan; Peak spectrum = tonal human speech
@@ -239,42 +245,51 @@ class VoiceNoiseDetector:
         zcr = float(np.mean(np.abs(np.diff(np.signbit(data)))))
 
         # 8. Acoustic voice confidence
-        # Voice features: high speech-band ratio, low spectral flatness, periodic pitch, sufficient dBFS
+        # Voice features: speech-band ratio, low spectral flatness, periodic pitch, sufficient dBFS, dynamic SNR
         sber_score = float(np.clip((sber - 0.35) / 0.30, 0.0, 1.0))
         peak_score = float(np.clip((0.35 - spectral_flatness) / 0.30, 0.0, 1.0))
         pitch_score = float(np.clip((pitch_peak - 0.18) / 0.25, 0.0, 1.0))
         energy_score = float(np.clip((active_dbfs - self.voice_threshold_db) / 18.0, 0.0, 1.0))
+        snr_score = float(np.clip((snr_db - 2.0) / 8.0, 0.0, 1.0))
+
+        # Stationary sounds (fans, AC, coolers, motor hums) exhibit low temporal modulation across 40ms subframes
+        is_stationary_hum = (snr_db < 3.5) and (modulation_db < 4.0)
 
         voice_confidence = (
-            0.30 * sber_score +
-            0.30 * peak_score +
-            0.25 * pitch_score +
-            0.15 * energy_score
+            0.25 * sber_score +
+            0.25 * peak_score +
+            0.20 * pitch_score +
+            0.15 * energy_score +
+            0.15 * snr_score
         )
+        if is_stationary_hum:
+            voice_confidence *= 0.25
         voice_confidence = float(np.clip(voice_confidence, 0.0, 1.0))
 
         # 9. Detection Decision
         # Rejection of continuous stationary noises (fans, AC, coolers, white noise):
         # - Vocal periodicity: Human voice produces harmonic pitch peaks (pitch_peak >= 0.28).
-        # - Dynamic SNR: Speech must dynamically rise >= 2.5 dB above the ambient noise floor.
-        # - Formant concentration: Speech has structured formants (spectral_flatness < 0.35).
+        # - Dynamic modulation: Speech bursts must modulate above the ambient floor (not stationary hum).
+        # - Formant concentration: Speech has structured formants in 300-3400 Hz (spectral_flatness < 0.35).
         is_pitch_vocal = pitch_peak >= 0.28
-        is_formant_structure = spectral_flatness < 0.35
-        has_dynamic_snr = (snr_db >= 2.5) or (active_dbfs > -28.0)
+        has_vocal_formants = (mid_sber >= 0.05) and (spectral_flatness < 0.35)
 
         voice_detected = bool(
             voice_confidence >= self.voice_confidence_threshold and
             active_dbfs > self.voice_threshold_db and
             is_pitch_vocal and
-            is_formant_structure and
-            has_dynamic_snr
+            has_vocal_formants and
+            not is_stationary_hum
         )
         
-        # Noise is flagged when non-vocal ambient sound exceeds noise_threshold_db (-36 dBFS)
-        # or sustained background noise floor exceeds -35 dBFS.
+        # Background noise: ignore continuous stationary fans/AC under noise_threshold_db (-24 dBFS);
+        # flag only very loud ambient levels OR loud dynamic non-speech bursts (> -30 dBFS with SNR >= 4 dB).
         noise_detected = bool(
-            (dbfs > self.noise_threshold_db and not voice_detected) or
-            (noise_level_db > -35.0)
+            not voice_detected and (
+                (dbfs > self.noise_threshold_db) or
+                (noise_level_db > self.noise_threshold_db) or
+                (dbfs > -30.0 and snr_db >= 4.0)
+            )
         )
 
         # Status categorization

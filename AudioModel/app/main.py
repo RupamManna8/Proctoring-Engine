@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import inspect
 import logging
 import time
 from uuid import uuid4
@@ -23,13 +24,17 @@ def create_app() -> FastAPI:
     settings = get_settings()
     _configure_logging(settings.log_level)
 
-    app = FastAPI(
-        title=settings.app_name,
-        version=settings.app_version,
-        docs_url="/docs",
-        redoc_url="/redoc",
-        openapi_url="/openapi.json",
-    )
+    fastapi_kwargs: dict = {
+        "title": settings.app_name,
+        "version": settings.app_version,
+        "docs_url": "/docs",
+        "redoc_url": "/redoc",
+        "openapi_url": "/openapi.json",
+    }
+    if "telemetry" in inspect.signature(FastAPI.__init__).parameters:
+        fastapi_kwargs["telemetry"] = {"tracing": False, "metrics": False, "logs": False}
+
+    app = FastAPI(**fastapi_kwargs)
     app.state.settings = settings
 
     allowed_origins = list(settings.allowed_origins)
