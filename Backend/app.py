@@ -80,10 +80,13 @@ if not hasattr(_symbol_database, "GetPrototype"):
 # ================= INIT =================
 app = Flask(__name__)
 
+_cors_env = os.getenv("CORS_ALLOWED_ORIGINS", "*").strip()
+_cors_origins = "*" if _cors_env == "*" else [o.strip() for o in _cors_env.split(",") if o.strip()]
+
 # FIX: cors_allowed_origins must be set here, not just on after_request
 socketio = SocketIO(
     app,
-    cors_allowed_origins=os.getenv("CORS_ALLOWED_ORIGINS", "http://localhost:3000").split(","),
+    cors_allowed_origins=_cors_origins,
     async_mode="eventlet",
     logger=False,
     engineio_logger=False,

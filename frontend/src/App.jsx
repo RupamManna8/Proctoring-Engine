@@ -14,13 +14,38 @@ import { useProctoring } from './hooks/useProctoring';
 import { useVoiceRecorder } from './hooks/useVoiceRecorder';
 import { Eye, Target, Mic, Rocket, Sliders, ArrowLeft } from 'lucide-react';
 
+function getDefaultProctoringUrl() {
+  const saved = localStorage.getItem('cfg_proctoring_url');
+  const isRemote = typeof window !== 'undefined' && !['localhost', '127.0.0.1'].includes(window.location.hostname);
+  if (saved && !(isRemote && saved.includes('localhost'))) {
+    return saved;
+  }
+  if (import.meta.env.VITE_PROCTORING_URL) {
+    return import.meta.env.VITE_PROCTORING_URL;
+  }
+  return typeof window !== 'undefined' ? window.location.origin : 'http://localhost:8000';
+}
+
+function getDefaultVoiceUrl() {
+  const saved = localStorage.getItem('cfg_voice_url');
+  const isRemote = typeof window !== 'undefined' && !['localhost', '127.0.0.1'].includes(window.location.hostname);
+  if (saved && !(isRemote && saved.includes('localhost'))) {
+    return saved;
+  }
+  if (import.meta.env.VITE_VOICE_URL) {
+    return import.meta.env.VITE_VOICE_URL;
+  }
+  if (typeof window !== 'undefined') {
+    return window.location.port === '8000'
+      ? `${window.location.protocol}//${window.location.hostname}:10000`
+      : `${window.location.origin}/voice-api`;
+  }
+  return 'http://localhost:10000';
+}
+
 export function App() {
-  const [proctoringUrl, setProctoringUrl] = useState(
-    () => localStorage.getItem('cfg_proctoring_url') || import.meta.env.VITE_PROCTORING_URL || 'http://localhost:8000'
-  );
-  const [voiceUrl, setVoiceUrl] = useState(
-    () => localStorage.getItem('cfg_voice_url') || import.meta.env.VITE_VOICE_URL || 'http://localhost:10000'
-  );
+  const [proctoringUrl, setProctoringUrl] = useState(getDefaultProctoringUrl);
+  const [voiceUrl, setVoiceUrl] = useState(getDefaultVoiceUrl);
   const [sessionId, setSessionId] = useState(
     () => localStorage.getItem('cfg_session_id') || `session-${Math.random().toString(36).slice(2, 8)}`
   );

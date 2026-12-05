@@ -555,6 +555,12 @@ export function useProctoring(proctoringUrl, sessionId) {
   // Start Webcam & Microphone
   const startCamera = useCallback(async () => {
     try {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        alert(
+          'Camera & microphone API require HTTPS or localhost. On an HTTP VM IP, either serve over HTTPS or add this origin to chrome://flags/#unsafely-treat-insecure-origin-as-secure.'
+        );
+        return null;
+      }
       let stream;
       try {
         stream = await navigator.mediaDevices.getUserMedia({

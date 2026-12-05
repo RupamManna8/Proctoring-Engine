@@ -27,7 +27,7 @@ services:
       HOST: ${BACKEND_HOST:-0.0.0.0}
       PORT: 8000
       DEBUG: ${DEBUG:-false}
-      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:3000,http://127.0.0.1:3000}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-*}
       VOICE_DETECTION: ${VOICE_DETECTION:-TRUE}
       AUDIO_MODEL_URL: http://audio-model:10000
       GAZE_MODEL_PATH: /app/Models/gaze_xgb2.pkl
